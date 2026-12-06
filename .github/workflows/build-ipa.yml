@@ -1,0 +1,33 @@
+name: Build Dolphy IPA
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - Dolphy-iOS-source.zip
+      - .github/workflows/build-ipa.yml
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack source
+        run: unzip -q Dolphy-iOS-source.zip
+      - name: Install project generator
+        run: brew install xcodegen
+      - name: Test on iOS Simulator
+        run: bash dolphy-ios/scripts/test-ios.sh
+      - name: Build unsigned IPA
+        run: bash dolphy-ios/scripts/build-ipa.sh --unsigned
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dolphy-unsigned-ipa
+          path: dolphy-ios/build/Dolphy-unsigned.ipa
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Test-results
+          path: dolphy-ios/build/*.xcresult
